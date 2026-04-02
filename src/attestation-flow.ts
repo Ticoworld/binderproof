@@ -4,9 +4,11 @@ import {
   deployContract,
   submitCallTx,
 } from '@midnight-ntwrk/midnight-js-contracts';
+import { indexerPublicDataProvider } from '@midnight-ntwrk/midnight-js-indexer-public-data-provider';
 import type { ContractAddress } from '@midnight-ntwrk/compact-runtime';
 import pino, { type Logger } from 'pino';
 import type { EnvironmentConfiguration } from '@midnight-ntwrk/testkit-js';
+import type { PublicDataProvider } from '@midnight-ntwrk/midnight-js-types';
 
 import { getConfig } from './config.js';
 import { MidnightWalletProvider, syncWallet } from './wallet.js';
@@ -65,10 +67,10 @@ function buildEnvironmentConfiguration(): EnvironmentConfiguration {
 }
 
 async function readAttestationLedger(
-  providers: BinderProofProviders,
+  publicDataProvider: Pick<PublicDataProvider, 'queryContractState'>,
   contractAddress: ContractAddress,
 ): Promise<PublicAttestationResult> {
-  const state = await providers.publicDataProvider.queryContractState(contractAddress);
+  const state = await publicDataProvider.queryContractState(contractAddress);
   if (state === null) {
     throw new Error(`BinderProof ledger state was not found for contract ${contractAddress}`);
   }
@@ -93,6 +95,19 @@ export function createHarnessLogger(
     level,
     transport: { target: 'pino-pretty' },
   });
+}
+
+export async function readPublicAttestation(
+  contractAddress: ContractAddress,
+): Promise<PublicAttestationResult> {
+  const config = getConfig();
+  const publicDataProvider = indexerPublicDataProvider(
+    config.indexer,
+    config.indexerWS,
+    WebSocket,
+  );
+
+  return await readAttestationLedger(publicDataProvider, contractAddress);
 }
 
 export async function createAttestationSession({
@@ -137,10 +152,10 @@ export async function createAttestationSession({
         ],
       });
 
-      return await readAttestationLedger(providers, contractAddress);
+      return await readAttestationLedger(providers.publicDataProvider, contractAddress);
     },
     async readLedger(): Promise<PublicAttestationResult> {
-      return await readAttestationLedger(providers, contractAddress);
+      return await readAttestationLedger(providers.publicDataProvider, contractAddress);
     },
     async stop(): Promise<void> {
       await wallet.stop();

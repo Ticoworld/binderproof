@@ -19,12 +19,12 @@ BinderProof needs private inputs, zero-knowledge proof generation, and a small p
 - A real BinderProof Compact contract with a tiny mocked underwriting attestation rule.
 - Source-driven BinderProof artifact regeneration and updated TypeScript harness wiring.
 - Deterministic local compile, demo, and attestation test commands.
+- A minimal local web app for contractor submission and public verifier reads backed by the real BinderProof contract flow.
 
 ### Not Implemented Yet
 
 - Expanded underwriting logic beyond the current tiny mocked dataset.
 - Selective disclosure flow.
-- Public verifier product flow.
 - Deployment to a shared environment or a hackathon contract address.
 
 ### Phase Goal
@@ -97,7 +97,35 @@ yarn test:attestation
 
 The attestation tests cover the compliant path plus each current failure reason code against the real Compact contract.
 
-9. Shut the local services down when you are done.
+9. Start the local BinderProof app.
+
+```bash
+yarn app:dev
+```
+
+The app serves a contractor panel and a public verifier panel at `http://127.0.0.1:4173`.
+
+10. Use the contractor panel to submit the current mocked underwriting dataset.
+
+- worker A certification valid
+- worker A training complete
+- worker B certification valid
+- worker B training complete
+- inspection current
+- has recent serious incident
+
+The contractor result shows only:
+
+- `contractAddress`
+- `attestationCompliant`
+- `attestationReasonCode`
+- `attestationSequence`
+
+11. Use the public verifier panel to fetch the same contract address from the real public ledger.
+
+You can paste a contract address manually or reuse the latest local-session address from the contractor result.
+
+12. Shut the local services down when you are done.
 
 ```bash
 yarn env:down
@@ -111,6 +139,7 @@ This phase adds the first BinderProof contract logic. Later phases expand the un
 - `src/` contains the local TypeScript harness, wallet/provider setup, and BinderProof attestation tests.
 - `docs/` contains the product, architecture, phases, and acceptance criteria for the hackathon build.
 - `scripts/` contains the environment, compile, demo, and test helpers for the local proof flow.
+- `src/app/` contains the minimal local Phase 4 web server and static UI.
 - `compose.yml` defines the local proof server, indexer, and Midnight node.
 
 ## Phase Map Summary
@@ -134,7 +163,3 @@ See `docs/PHASES.md` for the gated pass/fail criteria.
 - Public verifier and insurer flows are backed by real contract behavior, not hard-coded outputs.
 - Contract address is only published after real deployment.
 - Demo assets match the behavior the repo can actually show.
-
-## Contract Address
-
-Pending deployment. No BinderProof contract address has been produced from this repository yet.

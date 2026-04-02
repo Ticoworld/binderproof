@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BinderProof Local App</title>
+    <link rel="stylesheet" href="/app.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">BinderProof Phase 4</p>
+        <h1>Local contractor submission and public verification</h1>
+        <p class="intro">
+          This demo surface stays honest: the contractor panel submits to the real Compact
+          contract flow, and the verifier panel reads only the public ledger result.
+        </p>
+      </header>
+
+      <section class="stack-panel">
+        <div>
+          <h2>Local stack</h2>
+          <p class="panel-note">The app checks the proof server, node, and indexer directly.</p>
+        </div>
+        <button id="refresh-status" type="button" class="secondary-button">Refresh status</button>
+        <div id="stack-status" class="status-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="panel-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Contractor panel</h2>
+            <p>Enter the mocked underwriting booleans and submit them to BinderProof.</p>
+          </div>
+
+          <form id="contractor-form" class="form-grid">
+            <label class="toggle">
+              <input type="checkbox" name="workerACertificationValid" checked>
+              <span>Worker A certification valid</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" name="workerATrainingComplete" checked>
+              <span>Worker A training complete</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" name="workerBCertificationValid" checked>
+              <span>Worker B certification valid</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" name="workerBTrainingComplete" checked>
+              <span>Worker B training complete</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" name="inspectionCurrent" checked>
+              <span>Inspection current</span>
+            </label>
+            <label class="toggle toggle-alert">
+              <input type="checkbox" name="hasRecentSeriousIncident">
+              <span>Has recent serious incident</span>
+            </label>
+
+            <button id="submit-attestation" type="submit" class="primary-button">
+              Submit attestation
+            </button>
+          </form>
+
+          <p id="contractor-feedback" class="feedback" aria-live="polite"></p>
+          <p id="contractor-error" class="error" aria-live="assertive"></p>
+
+          <div class="result-card">
+            <div class="result-header">
+              <h3>Submission result</h3>
+              <button id="reuse-latest-address" type="button" class="secondary-button">
+                Use latest in verifier
+              </button>
+            </div>
+            <p class="panel-note">Only public ledger fields are shown here.</p>
+            <dl id="contractor-result" class="result-list">
+              <div><dt>contractAddress</dt><dd>Waiting for a contract-backed submission.</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Public verifier panel</h2>
+            <p>Read the public BinderProof attestation result from the ledger.</p>
+          </div>
+
+          <form id="verifier-form" class="form-grid">
+            <label class="field">
+              <span>Contract address</span>
+              <input
+                id="verifier-contract-address"
+                name="contractAddress"
+                type="text"
+                placeholder="Paste a BinderProof contract address or reuse the latest"
+                autocomplete="off"
+              >
+            </label>
+
+            <button id="fetch-result" type="submit" class="primary-button">
+              Fetch public result
+            </button>
+          </form>
+
+          <p id="verifier-feedback" class="feedback" aria-live="polite"></p>
+          <p id="verifier-error" class="error" aria-live="assertive"></p>
+
+          <div class="result-card">
+            <h3>Public ledger result</h3>
+            <p class="panel-note">
+              The verifier never sees worker-level private inputs here.
+            </p>
+            <dl id="verifier-result" class="result-list">
+              <div><dt>contractAddress</dt><dd>Enter or reuse a contract address to query the ledger.</dd></div>
+            </dl>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

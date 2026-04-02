@@ -8,6 +8,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
+    "app:dev": "bash ./scripts/app-dev.sh",
     "contract:compile": "bash ./scripts/contract-compile.sh",
     "demo:attestation": "bash ./scripts/demo-attestation.sh",
     "test": "yarn test:attestation",
