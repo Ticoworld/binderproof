@@ -34,12 +34,14 @@ const PORT = Number(process.env['BINDERPROOF_APP_PORT'] ?? '4173');
 const STATIC_DIR = fileURLToPath(new URL('./public', import.meta.url));
 const sessionManager = new AttestationSessionManager();
 
+class RequestValidationError extends Error {}
+
 function asBoolean(
   value: unknown,
   fieldName: string,
 ): boolean {
   if (typeof value !== 'boolean') {
-    throw new Error(`${fieldName} must be a boolean.`);
+    throw new RequestValidationError(`${fieldName} must be a boolean.`);
   }
 
   return value;
@@ -96,7 +98,7 @@ async function readJsonBody<T>(
   try {
     return JSON.parse(rawBody) as T;
   } catch {
-    throw new Error('Request body must be valid JSON.');
+    throw new RequestValidationError('Request body must be valid JSON.');
   }
 }
 
@@ -158,7 +160,7 @@ function parseVerifierRequest(
   }
 
   if (typeof body.contractAddress !== 'string') {
-    throw new Error('contractAddress must be a string.');
+    throw new RequestValidationError('contractAddress must be a string.');
   }
 
   const trimmed = body.contractAddress.trim();
@@ -204,7 +206,8 @@ async function handleContractorSubmit(
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Attestation submission failed.';
-    sendJson(response, 500, { error: message });
+    const statusCode = error instanceof RequestValidationError ? 400 : 500;
+    sendJson(response, statusCode, { error: message });
   }
 }
 
@@ -241,7 +244,8 @@ async function handleVerifierRead(
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Public verifier read failed.';
-    sendJson(response, 500, { error: message });
+    const statusCode = error instanceof RequestValidationError ? 400 : 500;
+    sendJson(response, statusCode, { error: message });
   }
 }
 
