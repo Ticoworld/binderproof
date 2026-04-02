@@ -104,7 +104,6 @@ export async function readPublicAttestation(
   const publicDataProvider = indexerPublicDataProvider(
     config.indexer,
     config.indexerWS,
-    WebSocket,
   );
 
   return await readAttestationLedger(publicDataProvider, contractAddress);

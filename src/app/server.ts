@@ -14,7 +14,11 @@ import {
   getSubmissionUnavailableReason,
   getVerifierUnavailableReason,
 } from '../stack-status.js';
-import { AttestationSessionManager } from './session-manager.js';
+import {
+  AttestationSessionManager,
+  type InsurerDisclosureGrant,
+  type InsurerDisclosureSummary,
+} from './session-manager.js';
 
 type ContractorSubmitRequest = {
   workerACertificationValid?: unknown;
@@ -29,12 +33,17 @@ type VerifierReadRequest = {
   contractAddress?: unknown;
 };
 
+type InsurerReadRequest = {
+  disclosureToken?: unknown;
+};
+
 const HOST = '127.0.0.1';
 const PORT = Number(process.env['BINDERPROOF_APP_PORT'] ?? '4173');
 const STATIC_DIR = fileURLToPath(new URL('./public', import.meta.url));
 const sessionManager = new AttestationSessionManager();
 
 class RequestValidationError extends Error {}
+class DisclosureStateError extends Error {}
 
 function asBoolean(
   value: unknown,
@@ -55,6 +64,19 @@ function serializePublicAttestation(
     attestationCompliant: result.attestationCompliant,
     attestationReasonCode: Number(result.attestationReasonCode),
     attestationSequence: Number(result.attestationSequence),
+  };
+}
+
+function serializeInsurerDisclosure(
+  summary: InsurerDisclosureSummary,
+): Record<string, boolean | number | string> {
+  return {
+    contractAddress: summary.contractAddress,
+    attestationSequence: Number(summary.attestationSequence),
+    certificationPassed: summary.certificationPassed,
+    trainingPassed: summary.trainingPassed,
+    inspectionPassed: summary.inspectionPassed,
+    incidentPassed: summary.incidentPassed,
   };
 }
 
@@ -171,6 +193,30 @@ function parseVerifierRequest(
   return trimmed as ContractAddress;
 }
 
+function parseDisclosureToken(body: InsurerReadRequest): string {
+  if (typeof body.disclosureToken !== 'string') {
+    throw new RequestValidationError('disclosureToken must be a string.');
+  }
+
+  const disclosureToken = body.disclosureToken.trim();
+  if (!disclosureToken) {
+    throw new RequestValidationError('disclosureToken must be a non-empty string.');
+  }
+
+  return disclosureToken;
+}
+
+async function validateDisclosureSequence(
+  summary: InsurerDisclosureSummary,
+): Promise<void> {
+  const publicResult = await readPublicAttestation(summary.contractAddress);
+  if (publicResult.attestationSequence !== summary.attestationSequence) {
+    throw new DisclosureStateError(
+      `Insurer disclosure is stale for contract ${summary.contractAddress}; submit a fresh disclosure grant for sequence ${publicResult.attestationSequence.toString()}.`,
+    );
+  }
+}
+
 async function handleStatus(
   response: ServerResponse,
 ): Promise<void> {
@@ -249,6 +295,85 @@ async function handleVerifierRead(
   }
 }
 
+async function handleInsurerDisclosureGrant(
+  response: ServerResponse,
+): Promise<void> {
+  try {
+    const stack = await getLocalStackStatus();
+    const unavailableReason = getVerifierUnavailableReason(stack);
+    if (unavailableReason !== null) {
+      sendJson(response, 503, {
+        error: `Insurer disclosure is unavailable. ${unavailableReason}`,
+        stack,
+      });
+      return;
+    }
+
+    if (sessionManager.getLatestContractAddress() === null) {
+      sendJson(response, 400, {
+        error: 'Submit an attestation before releasing an insurer disclosure summary.',
+      });
+      return;
+    }
+
+    const grant: InsurerDisclosureGrant = sessionManager.authorizeInsurerDisclosure();
+    await validateDisclosureSequence(grant.summary);
+
+    sendJson(response, 200, {
+      disclosureToken: grant.disclosureToken,
+      disclosure: serializeInsurerDisclosure(grant.summary),
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Insurer disclosure authorization failed.';
+    const statusCode = error instanceof DisclosureStateError ? 409 : 500;
+    sendJson(response, statusCode, { error: message });
+  }
+}
+
+async function handleInsurerDisclosureRead(
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  try {
+    const stack = await getLocalStackStatus();
+    const unavailableReason = getVerifierUnavailableReason(stack);
+    if (unavailableReason !== null) {
+      sendJson(response, 503, {
+        error: `Insurer disclosure is unavailable. ${unavailableReason}`,
+        stack,
+      });
+      return;
+    }
+
+    const body = await readJsonBody<InsurerReadRequest>(request);
+    const disclosureToken = parseDisclosureToken(body);
+    const summary = sessionManager.readInsurerDisclosure(disclosureToken);
+
+    if (summary === null) {
+      sendJson(response, 404, {
+        error: 'No insurer disclosure summary was found for that disclosure token.',
+      });
+      return;
+    }
+
+    await validateDisclosureSequence(summary);
+
+    sendJson(response, 200, {
+      disclosure: serializeInsurerDisclosure(summary),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Insurer disclosure read failed.';
+    const statusCode =
+      error instanceof RequestValidationError
+        ? 400
+        : error instanceof DisclosureStateError
+          ? 409
+          : 500;
+    sendJson(response, statusCode, { error: message });
+  }
+}
+
 const server = createServer(async (request, response) => {
   const requestUrl = new URL(request.url ?? '/', `http://${HOST}:${PORT}`);
   const route = requestUrl.pathname;
@@ -281,6 +406,16 @@ const server = createServer(async (request, response) => {
 
   if (method === 'POST' && route === '/api/verifier/read') {
     await handleVerifierRead(request, response);
+    return;
+  }
+
+  if (method === 'POST' && route === '/api/insurer/disclosure/grant') {
+    await handleInsurerDisclosureGrant(response);
+    return;
+  }
+
+  if (method === 'POST' && route === '/api/insurer/disclosure/read') {
+    await handleInsurerDisclosureRead(request, response);
     return;
   }
 

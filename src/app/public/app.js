@@ -1,5 +1,6 @@
 const state = {
   latestContractAddress: '',
+  latestDisclosureToken: '',
 };
 
 const stackStatus = document.getElementById('stack-status');
@@ -14,10 +15,15 @@ const verifierFeedback = document.getElementById('verifier-feedback');
 const verifierError = document.getElementById('verifier-error');
 const verifierResult = document.getElementById('verifier-result');
 const reuseLatestAddressButton = document.getElementById('reuse-latest-address');
-
-function setText(element, value) {
-  element.textContent = value;
-}
+const authorizeDisclosureButton = document.getElementById('authorize-disclosure');
+const disclosureGrantResult = document.getElementById('disclosure-grant-result');
+const disclosureGrantFeedback = document.getElementById('disclosure-grant-feedback');
+const disclosureGrantError = document.getElementById('disclosure-grant-error');
+const insurerForm = document.getElementById('insurer-form');
+const insurerDisclosureTokenInput = document.getElementById('insurer-disclosure-token');
+const insurerFeedback = document.getElementById('insurer-feedback');
+const insurerError = document.getElementById('insurer-error');
+const insurerResult = document.getElementById('insurer-result');
 
 function renderDefinitionList(container, values, emptyMessage) {
   if (!values) {
@@ -115,7 +121,23 @@ async function handleContractorSubmit(event) {
       'Waiting for a contract-backed submission.',
     );
     state.latestContractAddress = payload.latestContractAddress || payload.result.contractAddress;
+    state.latestDisclosureToken = '';
     verifierInput.value = state.latestContractAddress || verifierInput.value;
+    insurerDisclosureTokenInput.value = '';
+    renderDefinitionList(
+      disclosureGrantResult,
+      null,
+      'Release a fresh insurer summary for this latest attestation sequence.',
+    );
+    renderDefinitionList(
+      insurerResult,
+      null,
+      'Release a contractor summary first, then fetch it here.',
+    );
+    disclosureGrantFeedback.textContent = '';
+    disclosureGrantError.textContent = '';
+    insurerFeedback.textContent = '';
+    insurerError.textContent = '';
     contractorFeedback.textContent = 'Contract-backed submission completed.';
     await refreshStatus();
   } catch (error) {
@@ -123,6 +145,33 @@ async function handleContractorSubmit(event) {
     contractorError.textContent = error instanceof Error ? error.message : 'Submission failed.';
   } finally {
     contractorForm.querySelector('button[type="submit"]').disabled = false;
+  }
+}
+
+async function handleAuthorizeDisclosure() {
+  disclosureGrantError.textContent = '';
+  disclosureGrantFeedback.textContent = 'Authorizing a limited insurer summary for the latest submission...';
+  authorizeDisclosureButton.disabled = true;
+
+  try {
+    const payload = await requestJson('/api/insurer/disclosure/grant', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+
+    state.latestDisclosureToken = payload.disclosureToken || '';
+    insurerDisclosureTokenInput.value = state.latestDisclosureToken;
+    renderDefinitionList(disclosureGrantResult, {
+      disclosureToken: payload.disclosureToken,
+      ...payload.disclosure,
+    }, 'Submit an attestation, then release a summary for the insurer.');
+    disclosureGrantFeedback.textContent = 'Disclosure token issued for the insurer panel.';
+  } catch (error) {
+    disclosureGrantFeedback.textContent = '';
+    disclosureGrantError.textContent =
+      error instanceof Error ? error.message : 'Disclosure authorization failed.';
+  } finally {
+    authorizeDisclosureButton.disabled = false;
   }
 }
 
@@ -154,6 +203,35 @@ async function handleVerifierRead(event) {
   }
 }
 
+async function handleInsurerRead(event) {
+  event.preventDefault();
+  insurerError.textContent = '';
+  insurerFeedback.textContent = 'Fetching the contractor-authorized insurer summary...';
+  insurerForm.querySelector('button[type="submit"]').disabled = true;
+
+  try {
+    const payload = await requestJson('/api/insurer/disclosure/read', {
+      method: 'POST',
+      body: JSON.stringify({
+        disclosureToken: insurerDisclosureTokenInput.value.trim(),
+      }),
+    });
+
+    renderDefinitionList(
+      insurerResult,
+      payload.disclosure,
+      'Release a contractor summary first, then fetch it here.',
+    );
+    insurerFeedback.textContent = 'Insurer summary loaded without exposing worker rows.';
+  } catch (error) {
+    insurerFeedback.textContent = '';
+    insurerError.textContent =
+      error instanceof Error ? error.message : 'Insurer disclosure query failed.';
+  } finally {
+    insurerForm.querySelector('button[type="submit"]').disabled = false;
+  }
+}
+
 refreshStatusButton.addEventListener('click', () => {
   void refreshStatus();
 });
@@ -168,12 +246,20 @@ reuseLatestAddressButton.addEventListener('click', () => {
   contractorError.textContent = '';
 });
 
+authorizeDisclosureButton.addEventListener('click', () => {
+  void handleAuthorizeDisclosure();
+});
+
 contractorForm.addEventListener('submit', (event) => {
   void handleContractorSubmit(event);
 });
 
 verifierForm.addEventListener('submit', (event) => {
   void handleVerifierRead(event);
+});
+
+insurerForm.addEventListener('submit', (event) => {
+  void handleInsurerRead(event);
 });
 
 renderDefinitionList(
@@ -185,5 +271,15 @@ renderDefinitionList(
   verifierResult,
   null,
   'Enter or reuse a contract address to query the ledger.',
+);
+renderDefinitionList(
+  disclosureGrantResult,
+  null,
+  'Submit an attestation, then release a summary for the insurer.',
+);
+renderDefinitionList(
+  insurerResult,
+  null,
+  'Release a contractor summary first, then fetch it here.',
 );
 void refreshStatus();

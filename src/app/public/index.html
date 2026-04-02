@@ -10,11 +10,12 @@
   <body>
     <main class="page">
       <header class="hero">
-        <p class="eyebrow">BinderProof Phase 4</p>
-        <h1>Local contractor submission and public verification</h1>
+        <p class="eyebrow">BinderProof Phase 5</p>
+        <h1>Local contractor submission, public verification, and insurer disclosure</h1>
         <p class="intro">
-          This demo surface stays honest: the contractor panel submits to the real Compact
-          contract flow, and the verifier panel reads only the public ledger result.
+          This demo surface stays honest: the public verifier reads only the on-chain public
+          result, while insurer disclosure is a contractor-authorized local-session summary
+          that never returns worker-level rows.
         </p>
       </header>
 
@@ -80,6 +81,23 @@
               <div><dt>contractAddress</dt><dd>Waiting for a contract-backed submission.</dd></div>
             </dl>
           </div>
+
+          <div class="result-card">
+            <div class="result-header">
+              <h3>Contractor disclosure control</h3>
+              <button id="authorize-disclosure" type="button" class="secondary-button">
+                Release insurer summary
+              </button>
+            </div>
+            <p class="panel-note">
+              Generates a local disclosure token for the latest contract sequence.
+            </p>
+            <dl id="disclosure-grant-result" class="result-list">
+              <div><dt>disclosureToken</dt><dd>Submit an attestation, then release a summary for the insurer.</dd></div>
+            </dl>
+            <p id="disclosure-grant-feedback" class="feedback" aria-live="polite"></p>
+            <p id="disclosure-grant-error" class="error" aria-live="assertive"></p>
+          </div>
         </section>
 
         <section class="panel">
@@ -115,6 +133,55 @@
             </p>
             <dl id="verifier-result" class="result-list">
               <div><dt>contractAddress</dt><dd>Enter or reuse a contract address to query the ledger.</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Insurer disclosure panel</h2>
+            <p>
+              Read the contractor-authorized summary from the local app session using a disclosure token.
+            </p>
+          </div>
+
+          <form id="insurer-form" class="form-grid">
+            <label class="field">
+              <span>Disclosure token</span>
+              <input
+                id="insurer-disclosure-token"
+                name="disclosureToken"
+                type="text"
+                placeholder="Paste the contractor disclosure token"
+                autocomplete="off"
+              >
+            </label>
+
+            <button id="fetch-disclosure" type="submit" class="primary-button">
+              Fetch insurer summary
+            </button>
+          </form>
+
+          <p id="insurer-feedback" class="feedback" aria-live="polite"></p>
+          <p id="insurer-error" class="error" aria-live="assertive"></p>
+
+          <div class="result-card">
+            <h3>Insurer disclosure result</h3>
+            <p class="panel-note">
+              Returned fields are limited to contractAddress, attestationSequence, and four pass/fail summary booleans.
+            </p>
+            <dl id="insurer-result" class="result-list">
+              <div><dt>disclosureToken</dt><dd>Release a contractor summary first, then fetch it here.</dd></div>
+            </dl>
+          </div>
+
+          <div class="result-card">
+            <h3>Not disclosed / never exposed</h3>
+            <dl class="result-list">
+              <div><dt>workerACertificationValid</dt><dd>Not returned</dd></div>
+              <div><dt>workerATrainingComplete</dt><dd>Not returned</dd></div>
+              <div><dt>workerBCertificationValid</dt><dd>Not returned</dd></div>
+              <div><dt>workerBTrainingComplete</dt><dd>Not returned</dd></div>
             </dl>
           </div>
         </section>

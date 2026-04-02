@@ -19,12 +19,12 @@ BinderProof needs private inputs, zero-knowledge proof generation, and a small p
 - A real BinderProof Compact contract with a tiny mocked underwriting attestation rule.
 - Source-driven BinderProof artifact regeneration and updated TypeScript harness wiring.
 - Deterministic local compile, demo, and attestation test commands.
-- A minimal local web app for contractor submission and public verifier reads backed by the real BinderProof contract flow.
+- A minimal local web app for contractor submission, public verifier reads, and contractor-authorized insurer disclosure summaries.
 
 ### Not Implemented Yet
 
 - Expanded underwriting logic beyond the current tiny mocked dataset.
-- Selective disclosure flow.
+- Chain-level insurer-only authorization or private-state selective disclosure.
 - Deployment to a shared environment or a hackathon contract address.
 
 ### Phase Goal
@@ -104,6 +104,7 @@ yarn app:dev
 ```
 
 The app serves a contractor panel and a public verifier panel at `http://127.0.0.1:4173`.
+It also serves a narrow insurer disclosure panel backed by a contractor-issued local disclosure token.
 
 10. Use the contractor panel to submit the current mocked underwriting dataset.
 
@@ -125,7 +126,21 @@ The contractor result shows only:
 
 You can paste a contract address manually or reuse the latest local-session address from the contractor result.
 
-12. Shut the local services down when you are done.
+12. Release a limited insurer summary from the contractor panel, then read it in the insurer panel using the disclosure token.
+
+The insurer summary returns only:
+
+- `contractAddress`
+- `attestationSequence`
+- `certificationPassed`
+- `trainingPassed`
+- `inspectionPassed`
+- `incidentPassed`
+
+It does not return worker-level rows or raw worker-level inputs.
+This is a contractor-authorized local app-session disclosure tied to the latest contract sequence, not a chain-enforced insurer ACL.
+
+13. Shut the local services down when you are done.
 
 ```bash
 yarn env:down
@@ -149,7 +164,7 @@ This phase adds the first BinderProof contract logic. Later phases expand the un
 - Phase 2: BinderProof Compact data schema and attestation circuit.
 - Phase 3: local compile and proof flow.
 - Phase 4: contractor and public verifier interaction.
-- Phase 5: insurer disclosure flow.
+- Phase 5: contractor-authorized insurer summary disclosure.
 - Phase 6: submission assets and demo packaging.
 
 See `docs/PHASES.md` for the gated pass/fail criteria.
