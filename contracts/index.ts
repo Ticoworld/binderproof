@@ -8,14 +8,16 @@ export {
   type Ledger,
   type ImpureCircuits,
   type PureCircuits,
-} from './managed/hello-world/contract/index.js';
-import { Contract } from './managed/hello-world/contract/index.js';
+  type WorkerRecord,
+  type WorkerSet,
+} from './managed/binderproof/contract/index.js';
+import { Contract } from './managed/binderproof/contract/index.js';
 
 const currentDir = path.resolve(new URL(import.meta.url).pathname, '..');
-export const zkConfigPath = path.resolve(currentDir, 'managed', 'hello-world');
+export const zkConfigPath = path.resolve(currentDir, 'managed', 'binderproof');
 
-export const CompiledHelloWorldContract = CompiledContract.make(
-  'HelloWorldContract',
+export const CompiledBinderProofContract = CompiledContract.make(
+  'BinderProofContract',
   Contract,
 ).pipe(
   CompiledContract.withVacantWitnesses,

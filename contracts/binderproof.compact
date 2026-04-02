@@ -1,0 +1,36 @@
+pragma language_version >= 0.22;
+
+export struct WorkerRecord {
+  certificationValid: Boolean;
+  trainingComplete: Boolean;
+}
+
+export type WorkerSet = [WorkerRecord, WorkerRecord];
+
+export ledger attestationCompliant: Boolean;
+export ledger attestationReasonCode: Uint<8>;
+export ledger attestationSequence: Uint<32>;
+
+export circuit submitAttestation(
+  workers: WorkerSet,
+  inspectionCurrent: Boolean,
+  hasRecentSeriousIncident: Boolean,
+): [] {
+  const [workerA, workerB] = workers;
+
+  const certificationFailure =
+    !workerA.certificationValid || !workerB.certificationValid;
+  const trainingFailure =
+    !workerA.trainingComplete || !workerB.trainingComplete;
+
+  const reasonCode: Uint<8> =
+    certificationFailure ? (1 as Uint<8>) :
+    trainingFailure ? (2 as Uint<8>) :
+    !inspectionCurrent ? (3 as Uint<8>) :
+    hasRecentSeriousIncident ? (4 as Uint<8>) :
+    (0 as Uint<8>);
+
+  attestationCompliant = disclose(reasonCode == (0 as Uint<8>));
+  attestationReasonCode = disclose(reasonCode);
+  attestationSequence = (attestationSequence + (1 as Uint<32>)) as Uint<32>;
+}

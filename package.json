@@ -1,7 +1,8 @@
 {
-  "name": "hello-world-local",
+  "name": "binderproof-local",
   "version": "0.1.0",
   "private": true,
+  "description": "BinderProof Phase 1 scaffold for Midnight Identity & Governance",
   "type": "module",
   "engines": {
     "node": ">=22.0.0"
@@ -9,6 +10,7 @@
   "scripts": {
     "test": "NODE_OPTIONS='--experimental-vm-modules' vitest run",
     "test:local": "MIDNIGHT_NETWORK=local yarn test",
+    "env:verify": "bash ./scripts/verify-env.sh",
     "env:up": "docker compose up -d --wait",
     "env:down": "docker compose down",
     "validate": "yarn env:up && yarn test:local; yarn env:down"

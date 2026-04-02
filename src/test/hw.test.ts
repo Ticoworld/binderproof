@@ -10,10 +10,11 @@ import pino from 'pino';
 
 import { getConfig } from '../config.js';
 import { MidnightWalletProvider, syncWallet } from '../wallet.js';
-import { buildProviders, type HelloWorldProviders } from '../providers.js';
+import { buildProviders, type BinderProofProviders } from '../providers.js';
 import {
-  CompiledHelloWorldContract,
+  CompiledBinderProofContract,
   ledger,
+  type WorkerSet,
   zkConfigPath,
 } from '../../contracts/index.js';
 import type { EnvironmentConfiguration } from '@midnight-ntwrk/testkit-js';
@@ -33,21 +34,31 @@ process.on('uncaughtException', (err) => {
 
 const ALICE_SEED =
   '0000000000000000000000000000000000000000000000000000000000000001';
-const ALICE_PRIVATE_STATE_ID = 'AlicePrivateHWState';
+const ALICE_PRIVATE_STATE_ID = 'AliceBinderProofAttestationState';
+
+const COMPLIANT_WORKERS: WorkerSet = [
+  { certificationValid: true, trainingComplete: true },
+  { certificationValid: true, trainingComplete: true },
+];
+
+const INCIDENT_FAILURE_WORKERS: WorkerSet = [
+  { certificationValid: true, trainingComplete: true },
+  { certificationValid: true, trainingComplete: true },
+];
 
 const logger = pino({
   level: process.env['LOG_LEVEL'] ?? 'info',
   transport: { target: 'pino-pretty' },
 });
 
-describe('Hello World Contract', () => {
+describe('BinderProof attestation contract', () => {
   let aliceWallet: MidnightWalletProvider;
-  let aliceProviders: HelloWorldProviders;
+  let aliceProviders: BinderProofProviders;
   let contractAddress: ContractAddress;
 
   const config = getConfig();
 
-  async function queryLedger(providers: HelloWorldProviders) {
+  async function queryLedger(providers: BinderProofProviders) {
     const state = 
       await providers.publicDataProvider.queryContractState(contractAddress);
     expect(state).not.toBeNull();
@@ -83,11 +94,11 @@ describe('Hello World Contract', () => {
     }
   });
 
-  it('Deploys the contract', async () => {
+  it('records a compliant attestation result', async () => {
     logger.info(`Creating private state...`);
 
     const deployed: any = await (deployContract as any)(aliceProviders, {
-      compiledContract: CompiledHelloWorldContract,
+      compiledContract: CompiledBinderProofContract,
       privateStateId: ALICE_PRIVATE_STATE_ID,
       initialPrivateState: {},
       args: [],
@@ -99,21 +110,32 @@ describe('Hello World Contract', () => {
     expect(contractAddress).toBeDefined();
     expect(contractAddress.length).toBeGreaterThan(0);
 
-    const state = await queryLedger(aliceProviders);
-    expect(state.message).toEqual("");
-  });
-  it('Stores Hello World!', async () => {
-    const message = "Hello World!";
-
     await (submitCallTx as any)(aliceProviders, {
-      compiledContract: CompiledHelloWorldContract,
+      compiledContract: CompiledBinderProofContract,
       contractAddress,
       privateStateId: ALICE_PRIVATE_STATE_ID,
-      circuitId: 'storeMessage',
-      args: [message],
+      circuitId: 'submitAttestation',
+      args: [COMPLIANT_WORKERS, true, false],
     });
 
     const state = await queryLedger(aliceProviders);
-    expect(state.message).toEqual(message);
+    expect(state.attestationCompliant).toEqual(true);
+    expect(state.attestationReasonCode).toEqual(0n);
+    expect(state.attestationSequence).toEqual(1n);
+  });
+
+  it('records a non-compliant attestation result when there is a recent serious incident', async () => {
+    await (submitCallTx as any)(aliceProviders, {
+      compiledContract: CompiledBinderProofContract,
+      contractAddress,
+      privateStateId: ALICE_PRIVATE_STATE_ID,
+      circuitId: 'submitAttestation',
+      args: [INCIDENT_FAILURE_WORKERS, true, true],
+    });
+
+    const state = await queryLedger(aliceProviders);
+    expect(state.attestationCompliant).toEqual(false);
+    expect(state.attestationReasonCode).toEqual(4n);
+    expect(state.attestationSequence).toEqual(2n);
   });
 });
