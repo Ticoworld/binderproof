@@ -8,12 +8,15 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "test": "NODE_OPTIONS='--experimental-vm-modules' vitest run",
-    "test:local": "MIDNIGHT_NETWORK=local yarn test",
+    "contract:compile": "bash ./scripts/contract-compile.sh",
+    "demo:attestation": "bash ./scripts/demo-attestation.sh",
+    "test": "yarn test:attestation",
+    "test:attestation": "bash ./scripts/test-attestation.sh",
+    "test:local": "MIDNIGHT_NETWORK=local yarn test:attestation",
     "env:verify": "bash ./scripts/verify-env.sh",
-    "env:up": "docker compose up -d --wait",
-    "env:down": "docker compose down",
-    "validate": "yarn env:up && yarn test:local; yarn env:down"
+    "env:up": "bash ./scripts/env-up.sh",
+    "env:down": "bash ./scripts/env-down.sh",
+    "validate": "bash ./scripts/validate-local.sh"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.15.0",
@@ -39,6 +42,7 @@
     "@midnight-ntwrk/midnight-js-compact": "4.0.2",
     "@types/node": "^22.0.0",
     "@types/ws": "^8.5.9",
+    "tsx": "^4.20.6",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
   },

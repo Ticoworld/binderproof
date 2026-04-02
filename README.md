@@ -17,7 +17,8 @@ BinderProof needs private inputs, zero-knowledge proof generation, and a small p
 - `.nvmrc` pinned to Node `22`.
 - `yarn env:verify` for checking bash, Node, Compact, Docker, and proof-server documentation on port `6300`.
 - A real BinderProof Compact contract with a tiny mocked underwriting attestation rule.
-- Generated BinderProof managed artifacts and updated TypeScript harness wiring.
+- Source-driven BinderProof artifact regeneration and updated TypeScript harness wiring.
+- Deterministic local compile, demo, and attestation test commands.
 
 ### Not Implemented Yet
 
@@ -60,15 +61,13 @@ docker --version
 yarn env:verify
 ```
 
-5. Compile the BinderProof Compact contract artifacts used by the current local harness.
+5. Compile the BinderProof contract artifacts from source.
 
 ```bash
-cd contracts
-compact compile binderproof.compact managed/binderproof
-cd ..
+yarn contract:compile
 ```
 
-6. Start the local Midnight services when you need the proof stack.
+6. Start the local Midnight services.
 
 ```bash
 yarn env:up
@@ -80,15 +79,25 @@ Local service expectations:
 - Indexer: `http://127.0.0.1:8088`
 - Node: `ws://127.0.0.1:9944`
 
-7. Run the BinderProof attestation verification.
+If a healthy proof server is already running on port `6300`, `yarn env:up` reuses it and starts the local node/indexer services.
+
+7. Run the terminal-safe demo proof flow.
 
 ```bash
-yarn test
+yarn demo:attestation
 ```
 
-`yarn test` currently verifies the BinderProof attestation circuit with one compliant and one non-compliant mocked underwriting dataset.
+`yarn demo:attestation` recompiles BinderProof from source, deploys the contract, submits one compliant mocked underwriting dataset, and prints the minimal public ledger result as JSON.
 
-8. Shut the local services down when you are done.
+8. Run the BinderProof attestation test suite.
+
+```bash
+yarn test:attestation
+```
+
+The attestation tests cover the compliant path plus each current failure reason code against the real Compact contract.
+
+9. Shut the local services down when you are done.
 
 ```bash
 yarn env:down
@@ -101,7 +110,7 @@ This phase adds the first BinderProof contract logic. Later phases expand the un
 - `contracts/` contains the BinderProof Compact source and the generated-contract integration point.
 - `src/` contains the local TypeScript harness, wallet/provider setup, and BinderProof attestation tests.
 - `docs/` contains the product, architecture, phases, and acceptance criteria for the hackathon build.
-- `scripts/verify-env.sh` checks the local development prerequisites.
+- `scripts/` contains the environment, compile, demo, and test helpers for the local proof flow.
 - `compose.yml` defines the local proof server, indexer, and Midnight node.
 
 ## Phase Map Summary
