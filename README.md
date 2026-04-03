@@ -1,134 +1,124 @@
 # BinderProof
 
-BinderProof is a Midnight-based foundation for proving contractor insurance compliance without exposing full policy details.
+BinderProof is a Midnight hackathon proof-of-compliance demo: a contractor submits a small underwriting dataset into a real Compact contract, public verifiers read only the minimal disclosed ledger result, and an insurer can read a narrow contractor-released local-session summary.
 
 Track: Identity & Governance
 
+## What Is Real Today
+
+- A real `contracts/binderproof.compact` attestation circuit that evaluates two worker records plus inspection and incident booleans.
+- Real local proof-backed submission and public ledger reads through the Midnight local stack.
+- A minimal local web app with three reviewer surfaces:
+- Contractor panel for submitting the mocked underwriting dataset.
+- Public verifier panel for reading disclosed public contract state.
+- Insurer disclosure panel for reading a contractor-issued local-session summary token.
+- Deterministic scripts for contract compilation, stack startup/shutdown, app startup, a terminal demo, and contract tests.
+
+## Privacy Boundary
+
+- Public verifier sees only minimal public ledger state: `contractAddress`, `attestationCompliant`, `attestationReasonCode`, and `attestationSequence`.
+- Insurer disclosure is a local-session contractor-authorized summary tied to a disclosure token and the latest attestation sequence.
+- Raw worker-level rows are never returned by verifier or insurer endpoints.
+- Worker rows and the two private booleans are contract inputs, not public ledger rows.
+- This repo does not implement chain-enforced insurer-only disclosure or Midnight-native selective disclosure to the insurer panel.
+
 ## Why Midnight
 
-BinderProof needs private inputs, zero-knowledge proof generation, and a small public verification footprint. A standard web app can collect insurance data, but it cannot natively prove compliance while keeping the underlying policy details private. Midnight is required because the product goal depends on Compact circuits, proof generation, and public state that verifiers can trust without seeing full private records.
+BinderProof uses Compact to keep the underwriting inputs off public ledger state while disclosing only the pass/fail result, reason code, and sequence counter needed by a verifier. That gives the demo a real public/private split at the contract boundary without pretending the insurer panel has chain-level ACLs that are not implemented here.
 
-## Current Status
+## Judge Quickstart
 
-### Implemented Now
-
-- Repo hardening and BinderProof branding cleanup for safe, user-facing surfaces.
-- Phase 1 documentation in `docs/`.
-- `.nvmrc` pinned to Node `22`.
-- `yarn env:verify` for checking bash, Node, Compact, Docker, and proof-server documentation on port `6300`.
-- A real BinderProof Compact contract with a tiny mocked underwriting attestation rule.
-- Source-driven BinderProof artifact regeneration and updated TypeScript harness wiring.
-- Deterministic local compile, demo, and attestation test commands.
-- A minimal local web app for contractor submission, public verifier reads, and contractor-authorized insurer disclosure summaries.
-
-### Not Implemented Yet
-
-- Expanded underwriting logic beyond the current tiny mocked dataset.
-- Chain-level insurer-only authorization or private-state selective disclosure.
-- Deployment to a shared environment or a hackathon contract address.
-
-### Phase Goal
-
-- Keep the first real BinderProof attestation flow small, proof-backed, and honest while later phases add disclosure, UX, and deployment work.
-
-## Local Setup
-
-Use WSL bash for local development. The repository now includes a bash-based verifier and the Midnight toolchain is expected to run from a Unix-like shell.
-
-1. Install or switch to Node `22`.
+Run these from WSL bash at the repo root.
 
 ```bash
-nvm install 22
 nvm use 22
-```
-
-2. Install dependencies.
-
-```bash
+node -v
 yarn install
-```
-
-3. Confirm the required local tooling is available.
-
-```bash
-compact --version
-docker --version
-```
-
-4. Run the environment verifier.
-
-```bash
-yarn env:verify
-```
-
-5. Compile the BinderProof contract artifacts from source.
-
-```bash
 yarn contract:compile
+yarn env:up
+yarn app:dev
 ```
 
-6. Start the local Midnight services.
+Open `http://127.0.0.1:4173`, then:
+
+- In Contractor panel, keep all checks passing and click `Submit attestation`.
+- Click `Use latest in verifier`, then in Public verifier panel click `Fetch public result`.
+- Click `Release insurer summary`, then in Insurer disclosure panel click `Fetch insurer summary`.
+
+Stop the app with `Ctrl+C`, then tear down the local stack:
 
 ```bash
-yarn env:up
+yarn env:down
 ```
 
-Local service expectations:
-
-- Proof server: `http://127.0.0.1:6300`
-- Indexer: `http://127.0.0.1:8088`
-- Node: `ws://127.0.0.1:9944`
-
-If a healthy proof server is already running on port `6300`, `yarn env:up` reuses it and starts the local node/indexer services.
-
-7. Run the terminal-safe demo proof flow.
+For a terminal-only proof-backed happy path after `yarn env:up`, run:
 
 ```bash
 yarn demo:attestation
 ```
 
-`yarn demo:attestation` recompiles BinderProof from source, deploys the contract, submits one compliant mocked underwriting dataset, and prints the minimal public ledger result as JSON.
+## Local Runbook
 
-8. Run the BinderProof attestation test suite.
+### 1. Environment
 
 ```bash
+nvm use 22
+yarn install
+yarn env:verify
+```
+
+Expected local services after startup:
+
+- Proof server: `http://127.0.0.1:6300`
+- Indexer: `http://127.0.0.1:8088`
+- Node: `ws://127.0.0.1:9944`
+
+### 2. Compile and Test
+
+```bash
+yarn contract:compile
+yarn env:up
 yarn test:attestation
 ```
 
-The attestation tests cover the compliant path plus each current failure reason code against the real Compact contract.
+`yarn test:attestation` recompiles the contract, requires the local stack, and runs the attestation suite against the real Compact contract path.
 
-9. Start the local BinderProof app.
+### 3. Run the App
 
 ```bash
 yarn app:dev
 ```
 
-The app serves a contractor panel and a public verifier panel at `http://127.0.0.1:4173`.
-It also serves a narrow insurer disclosure panel backed by a contractor-issued local disclosure token.
+The app serves `http://127.0.0.1:4173`.
 
-10. Use the contractor panel to submit the current mocked underwriting dataset.
+### 4. Shut Down
 
-- worker A certification valid
-- worker A training complete
-- worker B certification valid
-- worker B training complete
-- inspection current
-- has recent serious incident
+```bash
+yarn env:down
+```
 
-The contractor result shows only:
+## Demo Data and Reason Codes
 
-- `contractAddress`
-- `attestationCompliant`
-- `attestationReasonCode`
-- `attestationSequence`
+Contract inputs:
 
-11. Use the public verifier panel to fetch the same contract address from the real public ledger.
+- `workerACertificationValid`
+- `workerATrainingComplete`
+- `workerBCertificationValid`
+- `workerBTrainingComplete`
+- `inspectionCurrent`
+- `hasRecentSeriousIncident`
 
-You can paste a contract address manually or reuse the latest local-session address from the contractor result.
+Public reason codes:
 
-12. Release a limited insurer summary from the contractor panel, then read it in the insurer panel using the disclosure token.
+| Code | Meaning |
+| --- | --- |
+| `0` | Compliant |
+| `1` | At least one worker certification is invalid |
+| `2` | At least one worker training requirement is incomplete |
+| `3` | Inspection is not current |
+| `4` | A recent serious incident is present |
 
-The insurer summary returns only:
+Insurer summary fields:
 
 - `contractAddress`
 - `attestationSequence`
@@ -137,44 +127,27 @@ The insurer summary returns only:
 - `inspectionPassed`
 - `incidentPassed`
 
-It does not return worker-level rows or raw worker-level inputs.
-This is a contractor-authorized local app-session disclosure tied to the latest contract sequence, not a chain-enforced insurer ACL.
+## Known Limits
 
-13. Shut the local services down when you are done.
+- The underwriting model is intentionally tiny and mocked for a hackathon demo.
+- There is no insurer signature, insurer identity registry, or production credential issuance flow.
+- The insurer disclosure token is stored in local server memory and resets when the app process restarts.
+- There is no shared testnet/preprod deployment or published contract address in this repo.
+- The app demonstrates a bounded local review flow, not production authorization, revocation, or audit policy.
 
-```bash
-yarn env:down
-```
+## Repo Map
 
-This phase adds the first BinderProof contract logic. Later phases expand the underwriting model, disclosure flow, and deployment story.
-
-## Repo Structure
-
-- `contracts/` contains the BinderProof Compact source and the generated-contract integration point.
-- `src/` contains the local TypeScript harness, wallet/provider setup, and BinderProof attestation tests.
-- `docs/` contains the product, architecture, phases, and acceptance criteria for the hackathon build.
-- `scripts/` contains the environment, compile, demo, and test helpers for the local proof flow.
-- `src/app/` contains the minimal local Phase 4 web server and static UI.
+- `contracts/` contains the BinderProof Compact source and generated TypeScript contract bindings.
+- `src/` contains the TypeScript contract harness, local app server, stack checks, and tests.
+- `src/app/public/` contains the static demo UI for contractor, verifier, and insurer flows.
+- `scripts/` contains compile, demo, stack, and test helpers.
+- `docs/` contains the submission package and phase/project notes.
 - `compose.yml` defines the local proof server, indexer, and Midnight node.
 
-## Phase Map Summary
+## Submission Docs
 
-- Phase 0: setup and environment baseline.
-- Phase 1: repo hardening, docs, branding cleanup, and verification support.
-- Phase 2: BinderProof Compact data schema and attestation circuit.
-- Phase 3: local compile and proof flow.
-- Phase 4: contractor and public verifier interaction.
-- Phase 5: contractor-authorized insurer summary disclosure.
-- Phase 6: submission assets and demo packaging.
-
-See `docs/PHASES.md` for the gated pass/fail criteria.
-
-## Hackathon Submission Checklist
-
-- BinderProof README and docs match the real repo state.
-- Node `22`, Compact, Docker, and the local proof stack are verified.
-- A real BinderProof Compact contract is added before any claim of product functionality.
-- Proof generation is demonstrated against the local proof server.
-- Public verifier and insurer flows are backed by real contract behavior, not hard-coded outputs.
-- Contract address is only published after real deployment.
-- Demo assets match the behavior the repo can actually show.
+- `docs/SUBMISSION.md` for the one-page submission summary and privacy boundary.
+- `docs/DEMO.md` for the 2-3 minute demo script and exact click sequence.
+- `docs/PITCH_DECK.md` for a 6-8 slide deck outline.
+- `docs/JUDGING.md` for judge criteria mapping and implementation boundaries.
+- `docs/PHASES.md` for the historical gated phase plan.

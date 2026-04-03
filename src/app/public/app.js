@@ -222,7 +222,7 @@ async function handleInsurerRead(event) {
       payload.disclosure,
       'Release a contractor summary first, then fetch it here.',
     );
-    insurerFeedback.textContent = 'Insurer summary loaded without exposing worker rows.';
+    insurerFeedback.textContent = 'Insurer summary loaded without returning worker rows.';
   } catch (error) {
     insurerFeedback.textContent = '';
     insurerError.textContent =
